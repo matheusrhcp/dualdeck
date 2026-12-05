@@ -54,6 +54,7 @@ struct DSSettings: Codable, Equatable {
     var right = TriggerSetting()
     var speakerVolume: Double = -1    // -1 = game, else 0...1
     var headphoneVolume: Double = -1
+    var rumbleReduction: Int? = nil   // 1...7 weakens the game's rumble (battery saver); nil = untouched
 
     static func load() -> DSSettings {
         guard let d = UserDefaults.standard.data(forKey: "dsSettings"),
@@ -307,6 +308,10 @@ final class DualSenseOutput {
             }
             p[44] = UInt8(rgb.0 * 255); p[45] = UInt8(rgb.1 * 255); p[46] = UInt8(rgb.2 * 255)
             p[38] |= 0x02; p[41] = 0x02                       // lightbar setup: light on
+        }
+        if let red = s.rumbleReduction, red > 0 {
+            p[1] |= 0x40                                       // motor power level
+            let n = UInt8(min(7, red)); p[36] = n | n << 4
         }
         if s.playerLEDs >= 0 {
             p[1] |= 0x10

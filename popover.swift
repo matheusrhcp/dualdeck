@@ -81,6 +81,9 @@ struct PopoverView: View {
                     BatteryGlyph(level: b, charging: st.charging, height: 14)
                 }
                 Text(st.stateText).font(.caption).foregroundStyle(.secondary)
+                Toggle(isOn: Binding(get: { m.eco }, set: { m.setEco($0) })) {
+                    Label(L("Economia"), systemImage: "leaf.fill").font(.caption)
+                }.toggleStyle(.switch).controlSize(.mini)
             } else {
                 Text("—").font(.system(size: 22, weight: .bold))
                 Text(L("Desconectado")).font(.caption).foregroundStyle(.secondary)

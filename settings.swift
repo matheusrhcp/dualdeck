@@ -15,6 +15,33 @@ final class SettingsModel: ObservableObject {
         loading = true; s = output.settings; loading = false
         output.identify(serial)
     }
+
+    /// Battery saver: lights off, triggers off, weak rumble, speaker muted, turn off after 10 idle minutes.
+    /// The previous settings are kept and come back when it is turned off.
+    @Published var eco = UserDefaults.standard.bool(forKey: "ecoOn")
+    func setEco(_ on: Bool) {
+        guard on != eco else { return }
+        let d = UserDefaults.standard
+        if on {
+            if let b = try? JSONEncoder().encode(s) { d.set(b, forKey: "ecoBackup") }
+            d.set(PowerManager.shared.idleMinutes, forKey: "ecoIdleBackup")
+            var e = s
+            e.lightEffect = .fixed; e.red = 0; e.green = 0; e.blue = 0
+            e.playerLEDs = 0; e.micLED = .off; e.brightness = .low
+            e.left.mode = .off; e.right.mode = .off
+            e.rumbleStrong = 0; e.rumbleSoft = 0; e.rumbleReduction = 6
+            e.speakerVolume = 0
+            s = e
+            let idle = PowerManager.shared.idleMinutes
+            if idle == 0 || idle > 10 { PowerManager.shared.idleMinutes = 10 }
+        } else {
+            if let b = d.data(forKey: "ecoBackup"), let old = try? JSONDecoder().decode(DSSettings.self, from: b) { s = old }
+            else { s.rumbleReduction = nil }
+            PowerManager.shared.idleMinutes = d.integer(forKey: "ecoIdleBackup")
+            d.removeObject(forKey: "ecoBackup")
+        }
+        eco = on; d.set(on, forKey: "ecoOn")
+    }
 }
 
 /// "Controle 1 · 65%" picker, shown when more than one DualSense is connected.
@@ -420,7 +447,7 @@ struct SettingsView: View {
             HStack(alignment: .top, spacing: 18) {
                 VStack(spacing: 14) { lightsCard; ProfilesCard() }.frame(minWidth: 230, maxWidth: 380)
                 VStack(spacing: 14) { centre; triggersCard }.frame(maxWidth: .infinity)
-                VStack(spacing: 14) { StatusCard(); audioCard; SystemCard(fw: fw) }.frame(minWidth: 230, maxWidth: 380)
+                VStack(spacing: 14) { StatusCard(); audioCard; SystemCard(m: m, fw: fw) }.frame(minWidth: 230, maxWidth: 380)
             }
         }
         .padding(.horizontal, 26).padding(.top, 34).padding(.bottom, 24)
@@ -651,6 +678,7 @@ struct SystemCard: View {
     @AppStorage("alwaysShowIcon") private var alwaysShowIcon = false
     @Environment(\.theme) private var accent
     @ObservedObject var power = PowerManager.shared
+    @ObservedObject var m: SettingsModel
     let fw: FirmwareModel
     @State private var login = LoginItem.enabled
     @State private var note: String?
@@ -658,6 +686,10 @@ struct SystemCard: View {
     var body: some View {
         let _ = language
         Card(kicker: L("Sistema"), title: "") {
+            Toggle(isOn: Binding(get: { m.eco }, set: { m.setEco($0) })) {
+                Label(L("Economia de bateria"), systemImage: "leaf.fill")
+            }.toggleStyle(.switch)
+            .help(L("Apaga as luzes, desliga os gatilhos, enfraquece a vibração, silencia o alto-falante e desliga o controle após 10 min parado. Ao desativar, tudo volta como estava."))
             Row(icon: "moon.zzz", label: L("Desligar se parado")) {
                 Picker("", selection: $power.idleMinutes) {
                     Text(L("Nunca")).tag(0); Text("5 min").tag(5); Text("10 min").tag(10); Text("15 min").tag(15); Text("30 min").tag(30)

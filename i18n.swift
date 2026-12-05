@@ -185,4 +185,9 @@ private let english: [String: String] = [
     "Copiar": "Copy",
     "Copiado!": "Copied!",
     "Doar com PayPal": "Donate with PayPal",
+    // battery saver
+    "Economia": "Saver",
+    "Economia de bateria": "Battery saver",
+    "Apaga as luzes, desliga os gatilhos, enfraquece a vibração, silencia o alto-falante e desliga o controle após 10 min parado. Ao desativar, tudo volta como estava.":
+        "Turns the lights off, disables the triggers, weakens rumble, mutes the speaker and turns the controller off after 10 idle minutes. Turning it off restores everything.",
 ]
