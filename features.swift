@@ -59,7 +59,7 @@ final class GameProfiles: ObservableObject {
 /// Green at full charge to red at empty, through yellow.
 func batteryColor(_ level: Int?) -> (Double, Double, Double) {
     let f = Double(level ?? 100) / 100
-    return f > 0.5 ? (2 * (1 - f), 1, 0.15) : (1, 2 * f, 0.1)
+    return f > 0.5 ? (min(1, 2 * (1 - f)), 1, 0) : (1, 2 * f, 0)
 }
 
 // MARK: - Power off

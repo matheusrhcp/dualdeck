@@ -494,7 +494,7 @@ struct SettingsView: View {
             if m.s.lightEffect == .fixed {
                 Row(icon: "paintpalette", label: L("Cor")) { ColorPicker("", selection: color, supportsOpacity: false).labelsHidden() }
                 HStack(spacing: 8) {
-                    ForEach(Array([(0, 0.4, 1.0), (1.0, 0.2, 0.25), (0.3, 1.0, 0.35), (1.0, 0.75, 0.1), (0.75, 0.3, 1.0), (1.0, 1.0, 1.0)].enumerated()), id: \.offset) { _, c in
+                    ForEach(Array([(0, 0, 1.0), (1.0, 0, 0), (0, 1.0, 0), (1.0, 1.0, 0), (1.0, 0, 1.0), (1.0, 1.0, 1.0)].enumerated()), id: \.offset) { _, c in
                         Circle().fill(Color(red: c.0, green: c.1, blue: c.2)).frame(width: 22, height: 22)
                             .overlay(Circle().strokeBorder(.primary.opacity(0.15)))
                             .onTapGesture { m.s.red = c.0; m.s.green = c.1; m.s.blue = c.2 }

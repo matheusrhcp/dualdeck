@@ -45,7 +45,7 @@ enum Brightness: Int, Codable, CaseIterable { case high, medium, low }
 struct DSSettings: Codable, Equatable {
     var micLED: MicLED = .game
     var lightEffect: LightEffect = .game
-    var red: Double = 0.4, green: Double = 1.0, blue: Double = 0.3
+    var red: Double = 0, green: Double = 1.0, blue: Double = 0
     var playerLEDs: Int = -1          // -1 = game, 0 = off, 1...4, 5 = all
     var brightness: Brightness = .high
     var rumbleStrong: Double = 0      // 0...1, test rumble while above 0

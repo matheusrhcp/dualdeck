@@ -10,10 +10,10 @@ struct PopoverView: View {
     let quit: () -> Void
 
     private var accent: Color {
-        m.s.lightEffect == .fixed ? Color(red: m.s.red, green: m.s.green, blue: m.s.blue) : Color(red: 0, green: 0.4, blue: 1.0)
+        m.s.lightEffect == .fixed ? Color(red: m.s.red, green: m.s.green, blue: m.s.blue) : Color(red: 0, green: 0, blue: 1.0)
     }
     private static let swatches: [(Double, Double, Double)] = [
-        (0, 0.4, 1.0), (1.0, 0.2, 0.25), (0.3, 1.0, 0.35), (1.0, 0.75, 0.1), (0.75, 0.3, 1.0), (1.0, 1.0, 1.0),
+        (0, 0, 1.0), (1.0, 0, 0), (0, 1.0, 0), (1.0, 1.0, 0), (1.0, 0, 1.0), (1.0, 1.0, 1.0),
     ]
 
     var body: some View {
