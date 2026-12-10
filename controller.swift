@@ -148,13 +148,30 @@ final class DualSenseOutput {
         reschedule()
     }
 
+    /// Over USB the DualSense has no serial number; its Bluetooth address (feature report 0x09) identifies it
+    /// the same way as over Bluetooth, so one controller keeps one set of settings on both connections.
+    private static func usbMAC(_ dev: IOHIDDevice) -> String? {
+        var buf = [UInt8](repeating: 0, count: 20); var len = CFIndex(buf.count)
+        guard IOHIDDeviceGetReport(dev, kIOHIDReportTypeFeature, 0x09, &buf, &len) == kIOReturnSuccess, len >= 7 else { return nil }
+        let mac = buf[1...6].reversed()
+        guard mac.contains(where: { $0 != 0 }) else { return nil }
+        return mac.map { String(format: "%02X", $0) }.joined(separator: ":")
+    }
+
     private func added(_ dev: IOHIDDevice) {
         guard !pads.contains(where: { CFEqual($0.dev, dev) }) else { return }
         let transport = IOHIDDeviceGetProperty(dev, kIOHIDTransportKey as CFString) as? String ?? ""
-        let serial = (IOHIDDeviceGetProperty(dev, kIOHIDSerialNumberKey as CFString) as? String)
+        let serial = (IOHIDDeviceGetProperty(dev, kIOHIDSerialNumberKey as CFString) as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? Self.usbMAC(dev)
             ?? "\((IOHIDDeviceGetProperty(dev, kIOHIDLocationIDKey as CFString) as? Int) ?? 0)"
         let pad = Pad(dev: dev, serial: serial, bluetooth: transport.localizedCaseInsensitiveContains("bluetooth"))
         pads.append(pad)
+        // A controller seen for the first time starts from the defaults, so player 2 doesn't inherit player 1's
+        // lights and triggers; only the very first controller takes the settings saved before per-controller ones.
+        if bySerial[serial] == nil {
+            bySerial[serial] = bySerial.isEmpty ? template : DSSettings()
+            if let d = try? JSONEncoder().encode(bySerial) { UserDefaults.standard.set(d, forKey: "dsSettingsBySerial") }
+        }
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         IOHIDDeviceRegisterInputReportCallback(dev, pad.buffer, 128, { ctx, _, sender, _, id, report, len in
             guard let ctx, let sender else { return }
