@@ -185,6 +185,9 @@ private let english: [String: String] = [
     "Copiar": "Copy",
     "Copiado!": "Copied!",
     "Doar com PayPal": "Donate with PayPal",
+    "Ganho do alto-falante": "Speaker gain",
+    "Fone conectado no controle": "Headphones plugged into the controller",
+    "Nenhum fone no controle": "No headphones in the controller",
     // battery saver
     "Economia": "Saver",
     "Economia de bateria": "Battery saver",

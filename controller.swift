@@ -54,6 +54,7 @@ struct DSSettings: Codable, Equatable {
     var right = TriggerSetting()
     var speakerVolume: Double = -1    // -1 = game, else 0...1
     var headphoneVolume: Double = -1
+    var speakerGain: Int? = nil       // 0...7 speaker preamp; nil = untouched
     var rumbleReduction: Int? = nil   // 1...7 weakens the game's rumble (battery saver); nil = untouched
 
     static func load() -> DSSettings {
@@ -77,6 +78,7 @@ final class Pad {
     var state = InputSnapshot()
     var battery: Int?
     var charging = false
+    var headphones = false            // something plugged into the 3.5 mm jack
     var full = false
     var lastReport = Date.distantPast
     var lastSent: DSSettings?
@@ -205,7 +207,9 @@ final class DualSenseOutput {
         if full && !pad.full && pad.battery != nil {
             NotificationCenter.default.post(name: .dualDeckChargeComplete, object: nil)
         }
-        let fullChanged = full != pad.full
+        let jack = r[o + 53] & 0x01 != 0
+        let fullChanged = full != pad.full || jack != pad.headphones
+        pad.headphones = jack
         pad.full = full
         if level != pad.battery || charging != pad.charging || fullChanged {
             pad.battery = level; pad.charging = charging
@@ -231,6 +235,7 @@ final class DualSenseOutput {
         if m.selected != sel { m.selected = sel }
         if let p = selectedPad, let b = level(p) {
             StatusModel.shared.battery = b; StatusModel.shared.charging = p.charging; StatusModel.shared.full = p.full
+            if StatusModel.shared.headphones != p.headphones { StatusModel.shared.headphones = p.headphones }
         }
     }
 
@@ -308,6 +313,10 @@ final class DualSenseOutput {
             }
             p[44] = UInt8(rgb.0 * 255); p[45] = UInt8(rgb.1 * 255); p[46] = UInt8(rgb.2 * 255)
             p[38] |= 0x02; p[41] = 0x02                       // lightbar setup: light on
+        }
+        if let g = s.speakerGain {
+            p[1] |= 0x80                                       // audio control 2
+            p[37] = UInt8(max(0, min(7, g)))                   // speaker preamp gain
         }
         if let red = s.rumbleReduction, red > 0 {
             p[1] |= 0x40                                       // motor power level

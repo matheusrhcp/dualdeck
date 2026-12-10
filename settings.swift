@@ -71,6 +71,7 @@ final class StatusModel: ObservableObject {
     @Published var battery: Int?
     @Published var charging = false
     @Published var full = false
+    @Published var headphones = false
     var stateText: String { full ? L("Carga completa") : charging ? L("Carregando") : L("Em uso") }
 }
 
@@ -413,6 +414,7 @@ struct SettingsView: View {
         default: return defaultAccent
         }
     }
+    @ObservedObject var st = StatusModel.shared
     @ObservedObject var m: SettingsModel
     @ObservedObject var fw: FirmwareModel
 
@@ -579,6 +581,17 @@ struct SettingsView: View {
         Card(kicker: L("Áudio do controle"), title: "") {
             volume("speaker.wave.2", L("Alto-falante"), \.speakerVolume)
             volume("headphones", L("Fone"), \.headphoneVolume)
+            HStack {
+                Label(L("Ganho do alto-falante"), systemImage: "dial.high").font(.system(size: 13))
+                Spacer()
+                Picker("", selection: Binding(get: { m.s.speakerGain ?? -1 }, set: { m.s.speakerGain = $0 < 0 ? nil : $0 })) {
+                    Text(L("Padrão")).tag(-1)
+                    ForEach(0...7, id: \.self) { Text("\($0)").tag($0) }
+                }.labelsHidden().frame(width: 90)
+            }
+            Label(st.headphones ? L("Fone conectado no controle") : L("Nenhum fone no controle"),
+                  systemImage: st.headphones ? "headphones" : "headphones.slash")
+                .font(.caption).foregroundStyle(st.headphones ? .primary : .secondary)
             Text(L("No começo da barra, o jogo decide.")).font(.caption).foregroundStyle(.secondary)
         }
     }
