@@ -421,8 +421,11 @@ struct SettingsView: View {
     private var color: Binding<Color> {
         Binding(get: { Color(red: m.s.red, green: m.s.green, blue: m.s.blue) },
                 set: { c in
-                    let n = NSColor(c).usingColorSpace(.deviceRGB) ?? .white
-                    m.s.red = Double(n.redComponent); m.s.green = Double(n.greenComponent); m.s.blue = Double(n.blueComponent)
+                    let n = NSColor(c).usingColorSpace(.sRGB) ?? .white
+                    let r = Double(n.redComponent), g = Double(n.greenComponent), b = Double(n.blueComponent)
+                    // the colour well writes the colour back on redraw: ignore that, so it never forces Fixed colour
+                    guard abs(r - m.s.red) > 0.02 || abs(g - m.s.green) > 0.02 || abs(b - m.s.blue) > 0.02 else { return }
+                    m.s.red = r; m.s.green = g; m.s.blue = b
                 })
     }
     private func volumeOn(_ k: WritableKeyPath<DSSettings, Double>) -> Binding<Bool> {
@@ -520,13 +523,16 @@ struct SettingsView: View {
                     Text(L("Bateria")).tag(LightEffect.battery)
                 }.labelsHidden().frame(width: 120)
             }
-            if m.s.lightEffect == .fixed {
-                Row(icon: "paintpalette", label: L("Cor")) { ColorPicker("", selection: color, supportsOpacity: false).labelsHidden() }
+            do {
+                if m.s.lightEffect == .fixed {
+                    Row(icon: "paintpalette", label: L("Cor")) { ColorPicker("", selection: color, supportsOpacity: false).labelsHidden() }
+                }
                 HStack(spacing: 8) {
                     ForEach(Array([(0, 0, 1.0), (1.0, 0, 0), (0, 1.0, 0), (1.0, 1.0, 0), (1.0, 0, 1.0), (1.0, 1.0, 1.0)].enumerated()), id: \.offset) { _, c in
                         Circle().fill(Color(red: c.0, green: c.1, blue: c.2)).frame(width: 22, height: 22)
                             .overlay(Circle().strokeBorder(.primary.opacity(0.15)))
-                            .onTapGesture { m.s.red = c.0; m.s.green = c.1; m.s.blue = c.2 }
+                            .overlay(Circle().strokeBorder(.white, lineWidth: m.s.lightEffect == .fixed && abs(m.s.red - c.0) < 0.02 && abs(m.s.green - c.1) < 0.02 && abs(m.s.blue - c.2) < 0.02 ? 2 : 0))
+                            .onTapGesture { m.s.lightEffect = .fixed; m.s.red = c.0; m.s.green = c.1; m.s.blue = c.2 }
                     }
                 }.padding(.leading, 24)
             }
