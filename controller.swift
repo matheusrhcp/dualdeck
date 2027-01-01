@@ -57,6 +57,10 @@ struct DSSettings: Codable, Equatable {
     var speakerGain: Int? = nil       // 0...7 speaker preamp; nil = untouched
     var rumbleReduction: Int? = nil   // 1...7 weakens the game's rumble (battery saver); nil = untouched
 
+    func sameLight(as o: DSSettings) -> Bool {
+        lightEffect == o.lightEffect && red == o.red && green == o.green && blue == o.blue
+    }
+
     static func load() -> DSSettings {
         guard let d = UserDefaults.standard.data(forKey: "dsSettings"),
               let s = try? JSONDecoder().decode(DSSettings.self, from: d) else {
@@ -82,6 +86,9 @@ final class Pad {
     var full = false
     var lastReport = Date.distantPast
     var lastSent: DSSettings?
+    /// When the light bar is still to be released (see `releaseLights`), and when that was last done.
+    var lightReleases: [Date] = [0, 1.5, 4, 8].map { Date(timeIntervalSinceNow: $0) }
+    var lastLightRelease = Date.distantPast
     let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 128)
     init(dev: IOHIDDevice, serial: String, bluetooth: Bool) { self.dev = dev; self.serial = serial; self.bluetooth = bluetooth }
     deinit { buffer.deallocate() }
@@ -300,9 +307,24 @@ final class DualSenseOutput {
         hue = (hue + 0.005).truncatingRemainder(dividingBy: 1)
         for pad in pads {
             let s = effective(pad)
+            if s.lightEffect != .game { releaseLights(pad, changed: pad.lastSent.map { !$0.sameLight(as: s) } ?? true) }
             send(pad, payload(s, last: pad.lastSent, releasing: false))
             pad.lastSent = s
         }
+    }
+
+    /// A controller turned on while a game is already open keeps its start-up light and ignores every colour until
+    /// the LEDs are released (valid flag 1, bit 3) and a colour follows. Done a few times after connecting, because
+    /// the game sets the controller up at the same moment, and again when the user changes the light.
+    private func releaseLights(_ pad: Pad, changed: Bool) {
+        let now = Date()
+        let due = pad.lightReleases.contains { $0 <= now }
+        guard due || (changed && now.timeIntervalSince(pad.lastLightRelease) > 2) else { return }
+        pad.lightReleases.removeAll { $0 <= now }
+        pad.lastLightRelease = now
+        var p = [UInt8](repeating: 0, count: 47)
+        p[1] = 0x08
+        send(pad, p)
     }
 
     private func payload(_ s: DSSettings, last: DSSettings?, releasing: Bool) -> [UInt8] {
@@ -329,7 +351,7 @@ final class DualSenseOutput {
                 rgb = (Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent))
             }
             p[44] = UInt8(rgb.0 * 255); p[45] = UInt8(rgb.1 * 255); p[46] = UInt8(rgb.2 * 255)
-            p[38] |= 0x02; p[41] = 0x02                       // lightbar setup: light on
+            // No "lightbar setup" here: its value 0x02 fades the light out, and after a release it kept the bar dark.
         }
         if let g = s.speakerGain {
             p[1] |= 0x80                                       // audio control 2
